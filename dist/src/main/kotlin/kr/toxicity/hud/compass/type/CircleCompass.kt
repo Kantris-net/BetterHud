@@ -48,6 +48,8 @@ class CircleCompass(
     private val encode = "compass_$id".encodeKey(EncodeManager.EncodeNamespace.FONT)
     private val key = createAdventureKey(encode)
     private var center = 0xC0000
+    // Mirror only the dial. Keep the world yaw for target bearings.
+    private val rotationSign = if (section.getAsBoolean("reverse-rotation", false)) -1 else 1
     private val applyOpacity = section.getAsBoolean("apply-opacity", false)
     private val scale = section.getAsDouble("scale", 1.0).apply {
         if (this <= 0) throw RuntimeException("scale cannot be <= 0")
@@ -225,7 +227,7 @@ class CircleCompass(
                         scaleEquation.evaluate(i.toDouble()).apply {
                             if (this < 0) throw RuntimeException("scale equation returns < 0")
                         },
-                        colorEquation.evaluate(i.toDouble()),
+                        TextColor.color(section.getAsInt("marker-color", colorEquation.evaluate(i.toDouble()).value())),
                         image.withOpacity(sin(reverse.toDouble() / div.toDouble() * PI / 2) * opacity),
                         location.x,
                         location.y
@@ -237,7 +239,7 @@ class CircleCompass(
                     scaleEquation.evaluate(i.toDouble()).apply {
                         if (this <= 0.0) throw RuntimeException("scale equation returns <= 0")
                     } * scale,
-                    colorEquation.evaluate(i.toDouble()),
+                    TextColor.color(section.getAsInt("marker-color", colorEquation.evaluate(i.toDouble()).value())),
                     image.withOpacity(opacity),
                     location.x,
                     location.y
@@ -339,7 +341,7 @@ class CircleCompass(
         val task = runByTick(tick, { player.tick }) {
             if (!conditions(player)) return@runByTick EMPTY_WIDTH_COMPONENT
             val yaw =  player.location().yaw.toDouble()
-            var degree = yaw
+            var degree = yaw * rotationSign
             if (degree < 0) degree += 360.0
             val quarterDegree = degree / 90 * length
             val div = ceil(quarterDegree).toInt()
