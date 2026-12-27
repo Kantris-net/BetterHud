@@ -104,14 +104,16 @@ abstract class HudPlayerImpl : HudPlayer {
         val compList = ArrayList<WidthComponent>()
 
         if (enabled && !PLUGIN.isOnReload) {
+            val foreground = ArrayList<WidthComponent>()
             componentMap.entries.removeIf { (k, v) ->
                 runCatching {
-                    compList.addAll(v.get())
+                    (if (k.source().name == "kantris_compass") foreground else compList).addAll(v.get())
                     false
                 }.handleFailure {
                     "Unable to update ${k}."
                 }.getOrDefault(true)
             }
+            compList.addAll(foreground)
             val popupGroupIterator = popupGroup.values.iterator()
             while (popupGroupIterator.hasNext()) {
                 val next = popupGroupIterator.next()
